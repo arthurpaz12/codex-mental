@@ -476,10 +476,8 @@
 (() => {
   "use strict";
 
-  // Chave pública da YouTube Data API (a mesma da v1, restrita por HTTP referrer
-  // ao domínio da Vercel). No ar, atualiza inscritos e views ao vivo; em
-  // localhost a chamada é recusada e ficam os números do data.json.
-  const YOUTUBE_API_KEY = "AIzaSyCxGtmSugA2UUMEzFO4kh8AHy2xX8zb30I";
+  // Métricas ao vivo do YouTube: pelo servidor local (/api/brazil-noir/yt) ou,
+  // no ar, pela função /api/yt da Vercel. A chave fica nas variáveis de ambiente.
   const LONGFORM_ERA = "2026-08-01";
 
   // ---------- Plataformas (cor segue a entidade) ----------
@@ -653,9 +651,8 @@
   }
 
   async function liveYouTube(m) {
-    if (!YOUTUBE_API_KEY || m.mode !== "real") return false;
-    // Pelo servidor local a consulta passa por ele (a chave só aceita o domínio da Vercel)
-    const api = (path, p) => fetch(state.api ? `/api/brazil-noir/yt/${path}?${new URLSearchParams(p)}` : `https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...p, key: YOUTUBE_API_KEY })}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    if (m.mode !== "real") return false;
+    const api = (path, p) => fetch(state.api ? `/api/brazil-noir/yt/${path}?${new URLSearchParams(p)}` : `/api/yt?${new URLSearchParams({ endpoint: path, ...p })}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
     try {
       const ch = (await api("channels", { part: "snippet,statistics,contentDetails", forHandle: m.channel.youtube?.handle || "ytBrazilNoir" })).items?.[0];
       if (!ch) return false;
@@ -1701,7 +1698,7 @@
     const days = new Set(m.daily.map((r) => r.date)).size;
     const row = (s, name, what, how) => `<div class="source"><span class="dot ${s}"></span><div class="source-name">${name}<small>${what}</small></div><div class="source-how">${how}</div></div>`;
     $("#srcs").innerHTML = [
-      row(f.yt ? "on" : "off", "YouTube · dados públicos", "inscritos, views, likes, comentários, uploads", f.yt ? `Ligado pela <code>YOUTUBE_API_KEY</code>${m.live ? ", com atualização ao vivo nesta página" : ". Ao vivo só no domínio da Vercel (a chave é restrita por referrer)"}.` : "Defina <code>YOUTUBE_API_KEY</code> e rode o coletor."),
+      row(f.yt ? "on" : "off", "YouTube · dados públicos", "inscritos, views, likes, comentários, uploads", f.yt ? `Ligado pela <code>YOUTUBE_API_KEY</code>${m.live ? ", com atualização ao vivo nesta página" : ". Ao vivo pela função /api/yt da Vercel"}.` : "Defina <code>YOUTUBE_API_KEY</code> e rode o coletor."),
       row(f.ana ? "on" : "off", "YouTube Analytics e agendados", "retenção, tempo assistido, horas de exibição, inscritos por vídeo, vídeos agendados no Studio", f.ana ? "Ligado." : "Precisa de OAuth da conta do Brazil Noir com os escopos <code>yt-analytics.readonly</code> e <code>youtube.readonly</code> (o token de upload não tem). Salve em <code>BN_YOUTUBE_CLIENT_ID</code>, <code>BN_YOUTUBE_CLIENT_SECRET</code> e <code>BN_YOUTUBE_REFRESH_TOKEN</code>."),
       row(f.tk, "TikTok", "seguidores e métricas por vídeo", m.sources.tiktok ? "Ligado pela Display API." : `Precisa dos escopos <code>user.info.stats</code> e <code>video.list</code> aprovados no app do TikTok e do token em <code>BN_TIKTOK_ACCESS_TOKEN</code>/<code>BN_TIKTOK_REFRESH_TOKEN</code>. Retenção e seguidores por vídeo: copie do TikTok Studio para <code>manual.json</code>.${f.tk === "part" ? " Hoje: lançamento manual." : ""}`),
       row(f.ig, "Instagram Reels", "seguidores e métricas por Reel", m.sources.instagram ? "Ligado pela Graph API." : "Conta profissional ligada a uma página do Facebook + app da Meta com <code>instagram_basic</code> e <code>instagram_manage_insights</code>. Salve <code>BN_IG_USER_ID</code> e <code>BN_IG_ACCESS_TOKEN</code>."),

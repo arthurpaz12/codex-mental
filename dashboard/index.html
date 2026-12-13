@@ -295,9 +295,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
   const DATA_URL = "./data.json";
-  // Chave pública (somente leitura) da YouTube Data API v3 — restrita por domínio
-  // no Google Cloud Console para funcionar apenas em codex-mental.vercel.app
-  const YOUTUBE_API_KEY = "AIzaSyCxGtmSugA2UUMEzFO4kh8AHy2xX8zb30I";
+  // As métricas ao vivo passam pela função /api/yt da Vercel, que guarda a
+  // YOUTUBE_API_KEY nas variáveis de ambiente (a chave não fica no código).
+  const YT_PROXY = "/api/yt";
   const LIVE_REFRESH_MS = 5 * 60 * 1000; // re-busca métricas ao vivo a cada 5 min
 
   function extractYouTubeVideoId(url) {
@@ -309,7 +309,6 @@
   // Busca estatísticas atuais direto da API do YouTube (tempo real, sem
   // depender de nenhum processo intermediário atualizar o data.json)
   async function fetchLiveYouTubeStats(data) {
-    if (!YOUTUBE_API_KEY) return data;
     const runs = data.runs || [];
     const idsByRun = {}; // runId -> { youtube?: id, youtube_shorts?: id }
     const allIds = new Set();
@@ -334,7 +333,7 @@
     try {
       for (let i = 0; i < ids.length; i += 50) {
         const batch = ids.slice(i, i + 50);
-        const url = `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${batch.join(",")}&key=${YOUTUBE_API_KEY}`;
+        const url = `${YT_PROXY}?endpoint=videos&part=statistics&id=${batch.join(",")}`;
         const res = await fetch(url);
         if (!res.ok) continue;
         const json = await res.json();
