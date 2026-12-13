@@ -17,8 +17,10 @@ import { readFile, writeFile, rename } from "fs/promises";
 import { join, extname, resolve, sep, dirname } from "path";
 import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
+import dotenv from "dotenv";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: resolve(__dirname, "../../.env") }); // YOUTUBE_API_KEY e afins
 const ROOT = resolve(__dirname, "../../dashboard");
 const SPEND_PATH = join(ROOT, "brazil-noir", "spend.json");
 const PORT = Number(process.env.BN_DASHBOARD_PORT || 8099);
@@ -78,15 +80,9 @@ const COLLECT_EVERY_MS = 6 * 3600 * 1000;
 const YT_REFERER = "https://codex-mental.vercel.app/";
 const YT_ENDPOINTS = new Set(["channels", "playlistItems", "videos"]);
 
-// Chave pública do YouTube: do .env se houver, senão a mesma que a página já usa
-let ytKeyCache;
+// Chave do YouTube: só do .env (YOUTUBE_API_KEY)
 async function ytKey() {
-  if (process.env.YOUTUBE_API_KEY) return process.env.YOUTUBE_API_KEY;
-  if (ytKeyCache === undefined) {
-    const html = await readFile(join(ROOT, "brazil-noir", "index.html"), "utf-8").catch(() => "");
-    ytKeyCache = /const YOUTUBE_API_KEY = "(AIza[\w-]+)"/.exec(html)?.[1] || null;
-  }
-  return ytKeyCache;
+  return process.env.YOUTUBE_API_KEY || null;
 }
 
 // Roda o coletor (analytics.js): grava um ponto do dia em data.json
